@@ -1,0 +1,4 @@
+/build/
+/nebula.db*
+.env
+*.out
