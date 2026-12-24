@@ -16,6 +16,11 @@ import (
 func main() {
 	dbPath := env("NEBULA_DB", "./nebula.db")
 	addr := env("NEBULA_ADDR", ":8080")
+	// Vercel and other container platforms inject PORT. It must take
+	// precedence over the local default so the platform can reach the server.
+	if port := os.Getenv("PORT"); port != "" {
+		addr = ":" + port
+	}
 	db, err := store.Open(dbPath)
 	if err != nil { log.Fatalf("open database: %v", err) }
 	defer db.Close()
