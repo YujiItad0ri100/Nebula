@@ -1,0 +1,13 @@
+services:
+  - type: worker
+    name: nebula-worker-1
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    dockerCommand: /usr/local/bin/nebula-worker
+    envVars:
+      - key: NEBULA_COORDINATOR
+        value: https://nebula-coordinator.onrender.com
+      - key: NEBULA_WORKER_NAME
+        value: nebula-worker-1
