@@ -8,6 +8,6 @@ services:
     dockerCommand: /usr/local/bin/nebula-worker
     envVars:
       - key: NEBULA_COORDINATOR
-        value: https://nebula-coordinator.onrender.com
+        value: https://nebula-dashboard-pi.vercel.app
       - key: NEBULA_WORKER_NAME
         value: nebula-worker-1
