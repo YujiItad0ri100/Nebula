@@ -20,6 +20,10 @@ func main() {
 	// endpoint keeps the worker independently deployable and health-checkable.
 	port := env("PORT", "8080")
 	mux := http.NewServeMux()
+	mux.HandleFunc("GET /", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte("<!doctype html><html><head><title>Nebula Worker</title></head><body><h1>Nebula Worker</h1><p>Worker service is running.</p><p>Health: <a href=\"/healthz\">/healthz</a></p></body></html>"))
+	})
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"status":"ok","service":"nebula-worker"}`))
