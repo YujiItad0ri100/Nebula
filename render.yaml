@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: nebula-coordinator
+    runtime: docker
+    plan: starter
+    region: singapore
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /healthz
+    disk:
+      name: nebula-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NEBULA_ADDR
+        value: 0.0.0.0:10000
+      - key: NEBULA_DB
+        value: /data/nebula.db
