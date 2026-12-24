@@ -1,14 +1,13 @@
 services:
   coordinator:
     build: .
-    command: ["/usr/local/bin/nebula-coordinator"]
     environment:
       NEBULA_ADDR: ":8080"
       NEBULA_DB: "/data/nebula.db"
     ports: ["8080:8080"]
     volumes: ["nebula-data:/data"]
     healthcheck:
-      test: ["CMD", "python3", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/healthz')"]
+      test: ["CMD", "/usr/local/bin/nebula-coordinator", "--healthcheck"]
       interval: 5s
       timeout: 2s
       retries: 10
@@ -19,8 +18,7 @@ services:
       NEBULA_COORDINATOR: "http://coordinator:8080"
       NEBULA_WORKER_NAME: "worker-1"
       NEBULA_CPP_BIN: "/usr/local/bin/nebula-compute"
-    depends_on:
-      coordinator: {condition: service_healthy}
+    depends_on: [coordinator]
   worker-2:
     build: .
     entrypoint: ["/usr/local/bin/nebula-worker"]
@@ -28,7 +26,6 @@ services:
       NEBULA_COORDINATOR: "http://coordinator:8080"
       NEBULA_WORKER_NAME: "worker-2"
       NEBULA_CPP_BIN: "/usr/local/bin/nebula-compute"
-    depends_on:
-      coordinator: {condition: service_healthy}
+    depends_on: [coordinator]
 volumes:
   nebula-data:
