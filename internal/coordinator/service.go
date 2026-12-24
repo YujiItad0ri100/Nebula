@@ -37,42 +37,52 @@ func id()string{const chars="abcdefghijklmnopqrstuvwxyz0123456789";b:=make([]byt
 func(s *Service)index(w http.ResponseWriter,r *http.Request){
 	if err:=s.db.Ping(); err!=nil { http.Error(w,"Nebula coordinator is unavailable",http.StatusServiceUnavailable); return }
 	w.Header().Set("Content-Type","text/html; charset=utf-8")
-	w.WriteHeader(http.StatusOK)
-	_,_ = fmt.Fprint(w, `<!doctype html>
+	page := `<!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Nebula Coordinator</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nebula · Control Plane</title>
 <style>
-:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#080d18;color:#e7edf7}
-body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 5%,#172c4b 0,transparent 42%),#080d18}
-main{width:min(720px,calc(100% - 40px));padding:36px;border:1px solid #25334a;border-radius:22px;background:#101a2a;box-shadow:0 24px 80px #0007}
-.eyebrow{color:#7dd3fc;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
-h1{font-size:clamp(32px,6vw,48px);margin:12px 0}
-p{color:#aebbd0;line-height:1.65}
-.status{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid #235c4b;border-radius:999px;color:#86efac;background:#0c2b25;font-size:13px}
-.dot{width:8px;height:8px;border-radius:50%;background:#4ade80}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:28px}
-a{display:block;padding:16px;border:1px solid #2a3b55;border-radius:12px;color:#dbeafe;text-decoration:none;background:#142238}
-a:hover{border-color:#60a5fa;background:#192c46}
-small{display:block;color:#94a3b8;margin-top:7px}
-footer{margin-top:28px;color:#718096;font-size:12px}
-</style>
-</head>
-<body><main>
-<div class="eyebrow">Distributed compute runtime</div>
-<h1>Nebula Coordinator</h1>
-<div class="status"><span class="dot"></span> Coordinator and database reachable</div>
-<p>Nebula coordinates workers and schedules distributed compute tasks. This endpoint confirms that the coordinator is running; it is not the web dashboard.</p>
-<div class="grid">
-<a href="/healthz">Health check<small>GET /healthz</small></a>
-<a href="/metrics">Metrics<small>Prometheus format</small></a>
-<a href="/v1/workers">Workers API<small>GET /v1/workers</small></a>
-<a href="/v1/jobs">Jobs API<small>GET /v1/jobs</small></a>
-</div>
-<footer>Nebula · Coordinator service</footer>
-</main></body></html>`)
+:root{color-scheme:dark;--bg:#080d18;--panel:#101a2b;--line:#26364e;--muted:#91a1b8;--text:#e8eef8;--blue:#7dd3fc;--green:#4ade80;--red:#fb7185;--amber:#fbbf24;font-family:Inter,ui-sans-serif,system-ui,-apple-system,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 12% 0%,#152b49 0,transparent 36%),var(--bg);color:var(--text)}
+header{height:72px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 max(22px,calc((100vw - 1220px)/2));background:#09111fdd;position:sticky;top:0;backdrop-filter:blur(12px);z-index:2}
+.brand{display:flex;align-items:center;gap:12px;font-weight:750;letter-spacing:.02em}.logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#38bdf8,#6366f1);display:grid;place-items:center;color:#07111f;font-weight:900}
+.muted{color:var(--muted)}button,.button{border:1px solid #35506f;background:#14243a;color:#dbeafe;border-radius:9px;padding:9px 13px;font-weight:650;cursor:pointer}button:hover{border-color:var(--blue);background:#1b3451}button.primary{background:#0369a1;border-color:#0284c7;color:white}button:disabled{opacity:.5;cursor:wait}
+main{max-width:1220px;margin:0 auto;padding:30px 22px 60px}.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:24px}.eyebrow{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--blue);font-weight:750}h1{font-size:30px;margin:7px 0 5px}h2{font-size:16px;margin:0}.sub{color:var(--muted);font-size:13px}.status{display:inline-flex;gap:8px;align-items:center;color:#86efac;border:1px solid #225b49;background:#0d2b24;padding:7px 11px;border-radius:99px;font-size:12px}.dot{width:7px;height:7px;background:var(--green);border-radius:50%}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px}.stat,.panel{border:1px solid var(--line);background:linear-gradient(145deg,#111d30,#0d1726);border-radius:14px}.stat{padding:17px}.stat .label{color:var(--muted);font-size:12px}.stat .value{font-size:28px;font-weight:750;margin-top:8px;font-variant-numeric:tabular-nums}.layout{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{padding:18px;min-width:0}.panel-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;font-size:13px}th{text-align:left;color:var(--muted);font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;padding:10px 8px;border-bottom:1px solid var(--line)}td{padding:12px 8px;border-bottom:1px solid #1d2a3d;vertical-align:middle}tr:last-child td{border-bottom:0}.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:11px;background:#26364b;color:#cbd5e1}.pill.online,.pill.completed{background:#123a2d;color:#86efac}.pill.offline,.pill.failed{background:#401f2b;color:#fda4af}.pill.running{background:#123653;color:#7dd3fc}.pill.queued{background:#3a3017;color:#fcd34d}.empty{padding:26px 10px;text-align:center;color:var(--muted);font-size:13px}.job-form{display:grid;grid-template-columns:1.2fr .7fr 1fr auto;gap:9px;margin:12px 0 14px}input,select{min-width:0;width:100%;padding:10px 11px;border:1px solid #344760;border-radius:9px;background:#0a1422;color:var(--text)}label{display:block;color:var(--muted);font-size:11px;margin-bottom:6px}.detail{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}.task-row{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #1d2a3d;font-size:12px}.notice{font-size:12px;color:var(--muted);margin-top:10px;min-height:18px}.error{color:#fda4af}.footer{color:#64748b;font-size:11px;margin-top:22px}
+@media(max-width:850px){.stats{grid-template-columns:repeat(2,1fr)}.layout{grid-template-columns:1fr}}@media(max-width:560px){header{padding:0 15px}.heading{align-items:flex-start;flex-direction:column}.job-form{grid-template-columns:1fr 1fr}.job-form button{grid-column:span 2}.stats{gap:9px}.stat{padding:13px}.stat .value{font-size:23px}}
+</style></head>
+<body>
+<header><div class="brand"><div class="logo">N</div><div>Nebula <span class="muted" style="font-weight:450">/ Control Plane</span></div></div><button id="refresh">↻ Refresh</button></header>
+<main>
+<div class="heading"><div><div class="eyebrow">Distributed compute runtime</div><h1>Coordinator dashboard</h1><div class="sub">Monitor workers, submit compute jobs, and inspect task execution.</div></div><div class="status"><span class="dot"></span><span id="connection">Connecting…</span></div></div>
+<section class="stats">
+<div class="stat"><div class="label">Workers online</div><div class="value" id="online">—</div></div>
+<div class="stat"><div class="label">Total workers</div><div class="value" id="totalWorkers">—</div></div>
+<div class="stat"><div class="label">Jobs tracked</div><div class="value" id="totalJobs">—</div></div>
+<div class="stat"><div class="label">Tasks running</div><div class="value" id="running">—</div></div>
+</section>
+<div class="layout">
+<section class="panel"><div class="panel-head"><h2>Workers</h2><span class="sub" id="workerUpdated">Live status</span></div><div class="table-wrap"><table><thead><tr><th>Worker</th><th>Host</th><th>Slots</th><th>Status</th></tr></thead><tbody id="workers"><tr><td colspan="4" class="empty">Loading workers…</td></tr></tbody></table></div><div class="notice">A worker is online when its heartbeat was received within the last 10 seconds.</div></section>
+<section class="panel"><div class="panel-head"><h2>Submit a job</h2><span class="sub">Monte Carlo π</span></div>
+<form id="jobForm"><div class="job-form"><div><label for="tasks">Number of tasks</label><input id="tasks" type="number" min="1" max="1000" value="8" required></div><div><label for="samples">Samples / task</label><input id="samples" type="number" min="100" max="100000000" value="100000" required></div><div><label for="jobType">Workload</label><select id="jobType"><option value="monte-carlo-pi">Monte Carlo π</option></select></div><button class="primary" id="submit" type="submit">Submit job</button></div></form><div id="formNotice" class="notice">Jobs are queued until a worker claims their tasks.</div>
+<div class="panel-head" style="margin-top:20px"><h2>Recent jobs</h2><span class="sub">Latest 100</span></div><div class="table-wrap"><table><thead><tr><th>Job</th><th>Tasks</th><th>Status</th><th></th></tr></thead><tbody id="jobs"><tr><td colspan="4" class="empty">Loading jobs…</td></tr></tbody></table></div><div id="jobDetail" class="detail" hidden></div>
+</section></div><div class="footer">Nebula coordinator · API: /v1/workers · /v1/jobs · /metrics · Auto-refresh every 4 seconds</div>
+</main>
+<script>
+const $=id=>document.getElementById(id);let selectedJob=null;
+async function api(path,options){const res=await fetch(path,options);const data=await res.json().catch(()=>({}));if(!res.ok)throw new Error(data.error||('HTTP '+res.status));return data}
+function pill(status){return '<span class="pill '+status+'">'+status+'</span>'}
+function short(id){return id.length>12?id.slice(0,8)+'…':id}
+async function loadWorkers(){const data=await api('/v1/workers');$('online').textContent=data.filter(x=>x.online).length;$('totalWorkers').textContent=data.length;$('workers').innerHTML=data.length?data.map(w=>'<tr><td><strong>'+escapeHtml(w.name)+'</strong><div class="sub">'+escapeHtml(short(w.id))+'</div></td><td>'+escapeHtml(w.hostname)+'</td><td>'+w.slots+'/'+w.cpu_cores+'</td><td>'+pill(w.online?'online':'offline')+'</td></tr>').join(''):'<tr><td colspan="4" class="empty">No workers registered yet. Start a worker service to connect it.</td></tr>';$('workerUpdated').textContent='Updated '+new Date().toLocaleTimeString()}
+async function loadJobs(){const data=await api('/v1/jobs');$('totalJobs').textContent=data.length;$('running').textContent=data.reduce((a,j)=>a+(j.status==='running'?1:0),0);$('jobs').innerHTML=data.length?data.map(j=>'<tr><td title="'+j.id+'">'+escapeHtml(short(j.id))+'</td><td>'+j.total_tasks+'</td><td>'+pill(j.status)+'</td><td><button data-job="'+j.id+'">Inspect</button></td></tr>').join(''):'<tr><td colspan="4" class="empty">No jobs yet. Submit your first job above.</td></tr>';document.querySelectorAll('[data-job]').forEach(b=>b.addEventListener('click',()=>showJob(b.dataset.job)))}
+async function showJob(id){selectedJob=id;const j=await api('/v1/jobs/'+encodeURIComponent(id));const tasks=j.tasks||[];$('jobDetail').hidden=false;$('jobDetail').innerHTML='<div class="panel-head"><h2>Job '+escapeHtml(short(j.id))+'</h2>'+pill(j.status)+'</div><div class="sub">'+escapeHtml(j.type)+' · '+tasks.length+' tasks</div>'+(j.result?'<p>π estimate: <strong>'+Number(j.result.pi_estimate).toFixed(10)+'</strong></p>':'')+tasks.map(t=>'<div class="task-row"><span>'+escapeHtml(short(t.id))+' · '+escapeHtml(t.worker_id||'unassigned')+'</span><span>'+pill(t.status)+'</span></div>').join('')}
+async function refresh(){try{await Promise.all([loadWorkers(),loadJobs()]);$('connection').textContent='Coordinator connected';$('connection').parentElement.style.color='#86efac'}catch(e){$('connection').textContent='API error: '+e.message;$('connection').parentElement.style.color='#fda4af'}}
+function escapeHtml(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('jobForm').addEventListener('submit',async e=>{e.preventDefault();const btn=$('submit');btn.disabled=true;$('formNotice').textContent='Submitting…';$('formNotice').className='notice';try{const result=await api('/v1/jobs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({type:$('jobType').value,tasks:Number($('tasks').value),samples_per_task:Number($('samples').value)})});$('formNotice').textContent='Job submitted: '+result.job_id;await refresh();await showJob(result.job_id)}catch(err){$('formNotice').textContent=err.message;$('formNotice').className='notice error'}finally{btn.disabled=false}});
+$('refresh').addEventListener('click',refresh);refresh();setInterval(refresh,4000);
+</script></body></html>`
+	_,_ = fmt.Fprint(w,page)
 }
 func(s *Service)health(w http.ResponseWriter,r *http.Request){if err:=s.db.Ping();err!=nil{internal(w,err);return};write(w,200,map[string]any{"status":"ok","service":"nebula-coordinator"})}
 func(s *Service)metrics(w http.ResponseWriter,r *http.Request){var workers,queued,running,done,failed int
