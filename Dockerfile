@@ -6,10 +6,10 @@ COPY . .
 RUN CGO_ENABLED=0 go build -trimpath -o /out/coordinator ./cmd/coordinator && CGO_ENABLED=0 go build -trimpath -o /out/worker ./cmd/worker
 
 FROM debian:bookworm-slim AS cpp-build
-RUN apt-get update && apt-get install -y --no-install-recommends cmake make g++ nlohmann-json3-dev && rm -rf /var/lib/apt/lists/*
+RUN apt-get update && apt-get install -y --no-install-recommends cmake ninja-build g++ nlohmann-json3-dev && rm -rf /var/lib/apt/lists/*
 WORKDIR /src
 COPY compute/cpp ./compute/cpp
-RUN cmake -S compute/cpp -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
+RUN cmake -G Ninja -S compute/cpp -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
 
 FROM debian:bookworm-slim
 RUN useradd --system --uid 10001 nebula && mkdir -p /data && chown nebula:nebula /data
