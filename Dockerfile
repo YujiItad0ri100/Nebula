@@ -12,7 +12,7 @@ COPY compute/cpp ./compute/cpp
 RUN cmake -G Ninja -S compute/cpp -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build -j2
 
 FROM debian:bookworm-slim
-RUN useradd --system --uid 10001 nebula && mkdir -p /data && chown nebula:nebula /data
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* && useradd --system --uid 10001 nebula && mkdir -p /data && chown nebula:nebula /data
 COPY --from=go-build /out/coordinator /usr/local/bin/nebula-coordinator
 COPY --from=go-build /out/worker /usr/local/bin/nebula-worker
 COPY --from=cpp-build /src/build/nebula-compute /usr/local/bin/nebula-compute
