@@ -21,6 +21,7 @@ type Service struct { db *sql.DB; cfg Config }
 func New(s *store.Store,cfg Config)*Service{if cfg.LeaseDuration<=0{cfg.LeaseDuration=30*time.Second};if cfg.MaxAttempts<=0{cfg.MaxAttempts=3};return &Service{db:s.DB,cfg:cfg}}
 func(s *Service)Handler()http.Handler{
 	m:=http.NewServeMux()
+	m.HandleFunc("GET /{$}",s.index)
 	m.HandleFunc("GET /healthz",s.health);m.HandleFunc("GET /metrics",s.metrics)
 	m.HandleFunc("POST /v1/workers/register",s.register);m.HandleFunc("POST /v1/workers/heartbeat",s.heartbeat);m.HandleFunc("GET /v1/workers",s.workers)
 	m.HandleFunc("POST /v1/jobs",s.submit);m.HandleFunc("GET /v1/jobs",s.jobs);m.HandleFunc("GET /v1/jobs/{id}",s.job)
@@ -33,6 +34,46 @@ func write(w http.ResponseWriter,status int,v any){w.Header().Set("Content-Type"
 func bad(w http.ResponseWriter,msg string){write(w,400,map[string]string{"error":msg})}
 func internal(w http.ResponseWriter,err error){log.Printf("internal error: %v",err);write(w,500,map[string]string{"error":"internal server error"})}
 func id()string{const chars="abcdefghijklmnopqrstuvwxyz0123456789";b:=make([]byte,20);for i:=range b{b[i]=chars[rand.Intn(len(chars))]};return string(b)}
+func(s *Service)index(w http.ResponseWriter,r *http.Request){
+	if err:=s.db.Ping(); err!=nil { http.Error(w,"Nebula coordinator is unavailable",http.StatusServiceUnavailable); return }
+	w.Header().Set("Content-Type","text/html; charset=utf-8")
+	w.WriteHeader(http.StatusOK)
+	_,_ = fmt.Fprint(w, `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nebula Coordinator</title>
+<style>
+:root{color-scheme:dark;font-family:Inter,ui-sans-serif,system-ui,sans-serif;background:#080d18;color:#e7edf7}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:radial-gradient(ellipse at 15% 5%,#172c4b 0,transparent 42%),#080d18}
+main{width:min(720px,calc(100% - 40px));padding:36px;border:1px solid #25334a;border-radius:22px;background:#101a2a;box-shadow:0 24px 80px #0007}
+.eyebrow{color:#7dd3fc;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+h1{font-size:clamp(32px,6vw,48px);margin:12px 0}
+p{color:#aebbd0;line-height:1.65}
+.status{display:inline-flex;align-items:center;gap:9px;padding:8px 12px;border:1px solid #235c4b;border-radius:999px;color:#86efac;background:#0c2b25;font-size:13px}
+.dot{width:8px;height:8px;border-radius:50%;background:#4ade80}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:28px}
+a{display:block;padding:16px;border:1px solid #2a3b55;border-radius:12px;color:#dbeafe;text-decoration:none;background:#142238}
+a:hover{border-color:#60a5fa;background:#192c46}
+small{display:block;color:#94a3b8;margin-top:7px}
+footer{margin-top:28px;color:#718096;font-size:12px}
+</style>
+</head>
+<body><main>
+<div class="eyebrow">Distributed compute runtime</div>
+<h1>Nebula Coordinator</h1>
+<div class="status"><span class="dot"></span> Coordinator and database reachable</div>
+<p>Nebula coordinates workers and schedules distributed compute tasks. This endpoint confirms that the coordinator is running; it is not the web dashboard.</p>
+<div class="grid">
+<a href="/healthz">Health check<small>GET /healthz</small></a>
+<a href="/metrics">Metrics<small>Prometheus format</small></a>
+<a href="/v1/workers">Workers API<small>GET /v1/workers</small></a>
+<a href="/v1/jobs">Jobs API<small>GET /v1/jobs</small></a>
+</div>
+<footer>Nebula · Coordinator service</footer>
+</main></body></html>`)
+}
 func(s *Service)health(w http.ResponseWriter,r *http.Request){if err:=s.db.Ping();err!=nil{internal(w,err);return};write(w,200,map[string]any{"status":"ok","service":"nebula-coordinator"})}
 func(s *Service)metrics(w http.ResponseWriter,r *http.Request){var workers,queued,running,done,failed int
 	_ = s.db.QueryRow("SELECT COUNT(*) FROM workers WHERE last_heartbeat > ?",time.Now().Add(-10*time.Second).UnixNano()).Scan(&workers)
